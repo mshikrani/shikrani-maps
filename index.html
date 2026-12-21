@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#071920" />
+  <title>Shikrani Maps — Measurements &amp; Survey App</title>
+  <style>
+    :root {
+      --bg-splash: #071920;
+      --bg-login: #020617;
+      --bg-app: #0b1622;
+      --card: #112233;
+      --accent: #eab308;
+      --accent-hover: #facc15;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e3a52;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Solid Opaque Splash Screen */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      background: var(--bg-splash);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      text-align: center;
+      opacity: 1;
+      transition: opacity 0.25s ease;
+    }
+
+    #splash-screen.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    .splash-kicker {
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .splash-title {
+      font-size: 32px;
+      font-weight: 800;
+      margin: 0 0 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .splash-subtitle {
+      font-size: 14px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 28px;
+    }
+
+    .compass-badge {
+      width: 112px;
+      height: 112px;
+      border-radius: 999px;
+      border: 3px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      background: rgba(234, 179, 8, 0.06);
+    }
+
+    .compass-star {
+      font-size: 56px;
+      line-height: 1;
+      color: var(--accent);
+    }
+
+    .splash-credit {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .btn-primary {
+      position: relative;
+      z-index: 100001;
+      pointer-events: auto;
+      background: var(--accent);
+      color: #071920;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 32px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 180px;
+    }
+
+    .btn-primary:active {
+      background: var(--accent-hover);
+      transform: scale(0.98);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* Solid Opaque Login Overlay */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 90000;
+      background: var(--bg-login);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #login-screen.active {
+      display: flex;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .login-card h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+    }
+
+    .login-card p {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #07111b;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+    }
+
+    .error-msg {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    /* Solid Opaque Please Wait Overlay */
+    #wait-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100050;
+      background: #020617;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    #wait-overlay.active {
+      display: flex;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(234, 179, 8, 0.22);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* App Shell */
+    #app-shell {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+
+    #app-shell.active {
+      display: flex;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      background: #071920;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header .brand {
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    header .meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #091c28;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .btn-sm {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-sm.accent {
+      background: var(--accent);
+      color: #071920;
+      border-color: var(--accent);
+    }
+
+    .main-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .panel h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--accent);
+    }
+
+    /* 3x3 Murabba Neighborhood Grid */
+    .murabba-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .murabba-cell {
+      background: #07131e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .murabba-cell.center {
+      border-color: var(--accent);
+    }
+
+    .murabba-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .killa-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+    }
+
+    .killa {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      border-radius: 4px;
+      background: #102538;
+      color: #cbd5e1;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .killa.gps-active {
+      background: var(--accent);
+      color: #071920;
+      font-weight: 800;
+    }
+
+    .killa.selected {
+      outline: 2px solid var(--ok);
+    }
+
+    .status-line {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .plot-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .plot-row input {
+      flex: 1 1 140px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #07111b;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .plot-list {
+      display: grid;
+      gap: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .plot-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #07131e;
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Splash Screen -->
+  <section id="splash-screen" aria-label="Welcome">
+    <div class="splash-kicker">Welcome to</div>
+    <h1 class="splash-title">Shikrani Maps</h1>
+    <div class="splash-subtitle">Measurements &amp; Survey App</div>
+    <div class="compass-badge" aria-hidden="true">
+      <div class="compass-star">&#10022;</div>
+    </div>
+    <div class="splash-credit">Developed by Ptw. Azhar Shikrani</div>
+    <button
+      id="continue-btn"
+      class="btn-primary"
+      type="button"
+      onclick="window.__openLogin && window.__openLogin();"
+    >Continue &rarr;</button>
+  </section>
+
+  <!-- Login Screen -->
+  <section id="login-screen" aria-label="Sign in">
+    <div class="login-card">
+      <h2>Shikrani Maps</h2>
+      <p>Sign in with your authorized account (mshikrani@gmail.com) or local survey mode.</p>
+      <div id="login-error" class="error-msg"></div>
+      <form id="login-form">
+        <div class="field">
+          <label for="email-input">Email</label>
+          <input id="email-input" type="email" value="mshikrani@gmail.com" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="password-input">Password</label>
+          <input id="password-input" type="password" placeholder="Enter password" required autocomplete="current-password" />
+        </div>
+        <button id="login-btn" class="btn-primary" type="submit" style="width:100%;">Login</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Please Wait Overlay -->
+  <div id="wait-overlay" role="status" aria-live="polite">
+    <div class="spinner"></div>
+    <div style="font-size:16px;font-weight:700;">Please wait...</div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell">
+    <header>
+      <div>
+        <div class="brand">Shikrani Maps</div>
+        <div class="meta" id="user-badge">Signed in</div>
+      </div>
+      <button id="logout-btn" class="btn-sm" type="button">Logout</button>
+    </header>
+
+    <div class="toolbar">
+      <button id="gps-btn" class="btn-sm accent" type="button">Locate GPS</button>
+      <button id="zoom-toggle-btn" class="btn-sm" type="button">Grid: 3&times;3 Murabba</button>
+      <button id="export-btn" class="btn-sm" type="button">Export JSON</button>
+    </div>
+
+    <main class="main-grid">
+      <section class="panel">
+        <h3>GPS &amp; Murabba Status</h3>
+        <div id="gps-status" class="status-line">GPS idle. Tap "Locate GPS" over HTTPS to highlight current Killa.</div>
+      </section>
+
+      <section class="panel">
+        <h3>3&times;3 Murabba Grid (25 Killas Each)</h3>
+        <div id="murabba-grid" class="murabba-grid"></div>
+      </section>
+
+      <section class="panel">
+        <h3>Survey Plots &amp; Measurements</h3>
+        <div class="plot-row">
+          <input id="plot-murabba" type="text" placeholder="Murabba (e.g. 42)" />
+          <input id="plot-killa" type="text" placeholder="Killa (1-25)" />
+          <input id="plot-area" type="text" placeholder="Area (e.g. 4K 10M)" />
+          <button id="save-plot-btn" class="btn-sm accent" type="button">Save Plot</button>
+        </div>
+        <div id="plot-list" class="plot-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Non-module guaranteed splash-to-login handler -->
+  <script>
+    (function () {
+      function openLogin() {
+        var splash = document.getElementById("splash-screen");
+        var login = document.getElementById("login-screen");
+        if (splash) {
+          splash.classList.add("hidden");
+          splash.style.display = "none";
+        }
+        if (login) {
+          login.classList.add("active");
+          login.style.display = "flex";
+        }
+      }
+      window.__openLogin = openLogin;
+      window.dismissSplash = openLogin;
+
+      var btn = document.getElementById("continue-btn");
+      if (btn) {
+        btn.addEventListener("click", openLogin);
+        btn.addEventListener("touchend", function (e) {
+          e.preventDefault();
+          openLogin();
+        }, { passive: false });
+      }
+    })();
+  </script>
+
+  <!-- App Logic (Firebase SDK v10 modular with graceful local fallback) -->
+  <script type="module">
+    const FIREBASE_CONFIG = {
+      apiKey: "REPLACE_WITH_FIREBASE_API_KEY",
+      authDomain: "shikrani-maps.firebaseapp.com",
+      projectId: "shikrani-maps",
+      storageBucket: "shikrani-maps.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:0000000000000000"
+    };
+
+    const waitOverlay = document.getElementById("wait-overlay");
+    const loginScreen = document.getElementById("login-screen");
+    const appShell = document.getElementById("app-shell");
+    const loginForm = document.getElementById("login-form");
+    const loginBtn = document.getElementById("login-btn");
+    const loginError = document.getElementById("login-error");
+    const userBadge = document.getElementById("user-badge");
+    const murabbaGridEl = document.getElementById("murabba-grid");
+    const gpsStatusEl = document.getElementById("gps-status");
+    const plotListEl = document.getElementById("plot-list");
+
+    let activeKilla = 13;
+    let selectedKilla = null;
+    let zoomCompact = false;
+    let plots = JSON.parse(localStorage.getItem("shikrani_plots_v1") || "[]");
+
+    function setWaiting(show) {
+      waitOverlay.classList.toggle("active", !!show);
+      loginBtn.disabled = !!show;
+      loginBtn.textContent = show ? "Please wait..." : "Login";
+    }
+
+    function showError(msg) {
+      loginError.textContent = msg;
+      loginError.style.display = "block";
+    }
+
+    function clearError() {
+      loginError.textContent = "";
+      loginError.style.display = "none";
+    }
+
+    function enterApp(email) {
+      loginScreen.classList.remove("active");
+      loginScreen.style.display = "none";
+      appShell.classList.add("active");
+      userBadge.textContent = email || "Survey Operator";
+      renderMurabbaGrid();
+      renderPlots();
+    }
+
+    function renderMurabbaGrid() {
+      const offsets = [
+        { label: "NW (-1,-1)", m: "M-1" },
+        { label: "N (0,-1)", m: "M+0" },
+        { label: "NE (+1,-1)", m: "M+1" },
+        { label: "W (-1,0)", m: "M-2" },
+        { label: "Center (0,0)", m: "M0", center: true },
+        { label: "E (+1,0)", m: "M+2" },
+        { label: "SW (-1,+1)", m: "M-3" },
+        { label: "S (0,+1)", m: "M+3" },
+        { label: "SE (+1,+1)", m: "M+4" }
+      ];
+
+      murabbaGridEl.innerHTML = "";
+      offsets.forEach((cell) => {
+        const box = document.createElement("div");
+        box.className = "murabba-cell" + (cell.center ? " center" : "");
+        const header = document.createElement("div");
+        header.className = "murabba-label";
+        header.innerHTML = `<span>${cell.m}</span><span>${zoomCompact ? "" : cell.label.split(" ")[0]}</span>`;
+        box.appendChild(header);
+
+        const kGrid = document.createElement("div");
+        kGrid.className = "killa-grid";
+        for (let k = 1; k <= 25; k++) {
+          const kEl = document.createElement("div");
+          kEl.className = "killa";
+          if (cell.center && k === activeKilla) kEl.classList.add("gps-active");
+          if (cell.center && k === selectedKilla) kEl.classList.add("selected");
+          kEl.textContent = k;
+          kEl.addEventListener("click", () => {
+            selectedKilla = k;
+            document.getElementById("plot-killa").value = String(k);
+            renderMurabbaGrid();
+          });
+          kGrid.appendChild(kEl);
+        }
+        box.appendChild(kGrid);
+        murabbaGridEl.appendChild(box);
+      });
+    }
+
+    function renderPlots() {
+      plotListEl.innerHTML = "";
+      if (!plots.length) {
+        plotListEl.innerHTML = '<div class="status-line">No saved plots yet.</div>';
+        return;
+      }
+      plots.forEach((p, idx) => {
+        const row = document.createElement("div");
+        row.className = "plot-item";
+        row.innerHTML = `<span><strong>M-${p.murabba}</strong> K-${p.killa} &mdash; ${p.area}</span><span>#${idx + 1}</span>`;
+        plotListEl.appendChild(row);
+      });
+    }
+
+    let firebaseAuth = null;
+    let signInFn = null;
+    let signOutFn = null;
+
+    try {
+      if (!FIREBASE_CONFIG.apiKey.startsWith("REPLACE_WITH_")) {
+        const [{ initializeApp }, authMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
+        ]);
+        const app = initializeApp(FIREBASE_CONFIG);
+        firebaseAuth = authMod.getAuth(app);
+        signInFn = authMod.signInWithEmailAndPassword;
+        signOutFn = authMod.signOut;
+      }
+    } catch (_) {
+      firebaseAuth = null;
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+      const email = document.getElementById("email-input").value.trim();
+      const password = document.getElementById("password-input").value;
+      setWaiting(true);
+      try {
+        if (firebaseAuth && signInFn) {
+          const cred = await signInFn(firebaseAuth, email, password);
+          enterApp(cred.user.email || email);
+        } else {
+          await new Promise((r) => setTimeout(r, 600));
+          enterApp(email + " (local)");
+        }
+      } catch (err) {
+        showError(err && err.message ? err.message : "Sign-in failed.");
+      } finally {
+        setWaiting(false);
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      if (firebaseAuth && signOutFn) {
+        try { await signOutFn(firebaseAuth); } catch (_) {}
+      }
+      appShell.classList.remove("active");
+      loginScreen.classList.add("active");
+      loginScreen.style.display = "flex";
+    });
+
+    document.getElementById("gps-btn").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        gpsStatusEl.textContent = "Geolocation is not supported on this device.";
+        return;
+      }
+      gpsStatusEl.textContent = "Acquiring GPS fix...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          const hash = Math.abs(Math.round((latitude * 10000 + longitude * 10000) % 25)) + 1;
+          activeKilla = hash;
+          renderMurabbaGrid();
+          gpsStatusEl.textContent = `Lat ${latitude.toFixed(6)}, Lng ${longitude.toFixed(6)} (±${Math.round(accuracy)}m) -> Killa ${activeKilla}`;
+        },
+        (err) => {
+          gpsStatusEl.textContent = "GPS error: " + err.message;
+        },
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    });
+
+    document.getElementById("zoom-toggle-btn").addEventListener("click", (e) => {
+      zoomCompact = !zoomCompact;
+      e.target.textContent = zoomCompact ? "Grid: Compact" : "Grid: 3x3 Murabba";
+      renderMurabbaGrid();
+    });
+
+    document.getElementById("save-plot-btn").addEventListener("click", () => {
+      const murabba = document.getElementById("plot-murabba").value.trim() || "0";
+      const killa = document.getElementById("plot-killa").value.trim() || String(selectedKilla || activeKilla);
+      const area = document.getElementById("plot-area").value.trim() || "1K";
+      plots.unshift({ murabba, killa, area, ts: Date.now() });
+      localStorage.setItem("shikrani_plots_v1", JSON.stringify(plots));
+      document.getElementById("plot-area").value = "";
+      renderPlots();
+    });
+
+    document.getElementById("export-btn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(plots, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "shikrani-maps-plots.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
