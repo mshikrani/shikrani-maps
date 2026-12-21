@@ -1,0 +1,25 @@
+{
+  "id": "/shikrani-maps/",
+  "name": "Shikrani Maps",
+  "short_name": "Shikrani Maps",
+  "description": "Measurements & Survey App for Murabba and Killa grids with GPS and Firestore sync.",
+  "start_url": "/shikrani-maps/",
+  "scope": "/shikrani-maps/",
+  "display": "standalone",
+  "background_color": "#071920",
+  "theme_color": "#071920",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
