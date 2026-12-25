@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.mshikrani.twa",
+        "sha256_cert_fingerprints": ["3B:F7:10:6C:55:A1:6F:98:E7:68:3F:E3:E2:A1:C4:C8:76:51:C6:73:A3:10:9A:87:99:77:86:BA:43:3D:80:C4"]
+      }
+    }]
